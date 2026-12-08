@@ -18,6 +18,7 @@ def parse_cli():
 if __name__ == "__main__":
     parse_cli()
 
+import os
 import sys
 
 import cv2
@@ -49,16 +50,23 @@ print_banner()
 
 # --- 1. LOAD DUAL AI MODELS (GPU WHEN AVAILABLE) ---
 def pick_device() -> str:
-    """Use the NVIDIA GPU when there is one, otherwise run on the CPU (slower)."""
+    """Use CUDA or Apple Silicon MPS when available, otherwise run on the CPU."""
     try:
         import torch
-        return "cuda:0" if torch.cuda.is_available() else "cpu"
+        if torch.cuda.is_available():
+            return "cuda:0"
+        if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            return "mps"
+        return "cpu"
     except ImportError:
         return "cpu"
 
 DEVICE = pick_device()
 if DEVICE == "cpu":
-    print("[WARNING] No CUDA GPU found, running on the CPU. Live tracking will be slow.")
+    print("[WARNING] No GPU accelerator found, running on the CPU. Live tracking will be slow.")
+
+SAHI_CUSTOM_WEIGHTS = os.path.isfile("best.pt")
+SAHI_MODEL_PATH = "best.pt" if SAHI_CUSTOM_WEIGHTS else "yolov8l.pt"
 
 try:
     print("[SYSTEM] Loading Engine A (YOLO-Large + ByteTrack) for Live Camera...")
@@ -66,9 +74,11 @@ try:
     fast_model.to(DEVICE)
 
     print("[SYSTEM] Loading Engine B (SAHI-YOLO) for Static Images...")
+    if not SAHI_CUSTOM_WEIGHTS:
+        print("[WARNING] 'best.pt' not found; falling back to 'yolov8l.pt' for static SAHI scans.")
     sahi_model = AutoDetectionModel.from_pretrained(
         model_type='yolov8', 
-        model_path='best.pt',         
+        model_path=SAHI_MODEL_PATH,         
         confidence_threshold=0.15,    
         image_size=1024,              
         device=DEVICE,
@@ -107,6 +117,8 @@ def analyze_image():
     )
 
     detections = result.object_prediction_list
+    if not SAHI_CUSTOM_WEIGHTS:
+        detections = [p for p in detections if p.category.name == "person"]
     total = len(detections)
 
     max_dim = 1600
@@ -133,12 +145,15 @@ def analyze_image():
     else:
         print(f"\n[WARNING] Could not save '{output_filename}' in this folder.")
     
-    # Attempt to show window, gracefully fail if Windows blocks it
+    # Attempt to show window, gracefully fail if OS blocks it
+    static_window = "Tactical Image Analysis (SAHI)"
     try:
-        cv2.imshow("Tactical Image Analysis (SAHI)", img)
-        print("[SYSTEM] Press any key on the image window to close it.")
-        cv2.waitKey(0)
+        cv2.imshow(static_window, img)
+        print("[SYSTEM] Press any key on the image window (or close it) to return.")
+        while cv2.waitKey(50) == -1 and not window_closed(static_window):
+            pass
         cv2.destroyAllWindows()
+        cv2.waitKey(1)
     except Exception:
         print("[WARNING] Window blocked by OS. Please open 'scan_result.jpg' manually from your folder.")
 
@@ -280,6 +295,7 @@ def live_camera():
     latest_frame = None  # don't re-track a stale frame on the next run
     cap.release()
     cv2.destroyAllWindows()
+    cv2.waitKey(1)
     ai_thread.join(timeout=1.0)
     print("[SYSTEM] Camera offline.")
 
@@ -292,7 +308,11 @@ while True:
     print("2. Start Live Camera Feed (SVD + Network Graph)")
     print("3. Exit")
     
-    choice = input("Enter choice (1/2/3): ")
+    try:
+        choice = input("Enter choice (1/2/3): ")
+    except (EOFError, KeyboardInterrupt):
+        print("\n[SYSTEM] Shutting down. Good luck on the Viva!\n")
+        break
     if choice == '1': analyze_image()
     elif choice == '2': live_camera()
     elif choice == '3': 

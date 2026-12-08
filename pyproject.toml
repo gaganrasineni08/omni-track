@@ -10,7 +10,8 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [
-    { name = "Sai Hardhik Reddy", email = "saihardhikreddy@gmail.com" }
+    { name = "R Gagan Chowdary", email = "gaganrasineni08@gmail.com" },
+    { name = "Sai Hardhik Reddy", email = "saihardhikreddy@gmail.com" },
 ]
 dependencies = [
     "ultralytics>=8.1.0",
@@ -21,6 +22,9 @@ dependencies = [
 
 [project.scripts]
 omni-probe = "test_cam:main"
+
+[tool.setuptools]
+py-modules = ["app", "imagefile", "stadium_elite", "test_cam", "topography"]
 
 [project.optional-dependencies]
 dev = [

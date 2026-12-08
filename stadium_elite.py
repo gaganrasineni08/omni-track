@@ -31,7 +31,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Omni-Track Slicing Aided Hyper Inference (SAHI) Static Crowd Analysis")
     parser.add_argument("--image", "-i", default="stadium_crowd.jpg", help="Path to input high-resolution crowd image")
     parser.add_argument("--model", "-m", default="yolov8l.pt", help="YOLOv8 weights path or name (e.g. yolov8n.pt, yolov8l.pt)")
-    parser.add_argument("--device", "-d", default="cpu", help="Device to run inference on ('cpu' or 'cuda:0')")
+    parser.add_argument("--device", "-d", default="cpu", help="Device to run inference on ('cpu', 'mps', or 'cuda:0')")
     parser.add_argument("--conf", type=fraction, default=0.15, help="Confidence threshold (default: 0.15)")
     parser.add_argument("--slice-size", type=slice_px, default=400, help="SAHI slice grid size in pixels (default: 400)")
     parser.add_argument("--out-dir", default=".", help="Output directory for visual report export")

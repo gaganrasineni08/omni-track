@@ -10,7 +10,7 @@ Omni-Track is an advanced Computer Vision and Linear Algebra pipeline designed f
 Standard object detection models are "black boxes"—they identify *where* people are, but they do not understand the physical structure or flow of the crowd. Omni-Track solves this by bridging Deep Learning with pure Linear Algebra.
 
 ### 1. Dual AI Engines (The Vision)
-The system utilizes two distinct AI brains running on NVIDIA GPU acceleration:
+The system utilizes two distinct AI brains running on CUDA or Apple Silicon (`mps`) GPU acceleration (with automatic CPU fallback):
 * **Live Mode:** Uses `YOLOv8-Large` coupled with ByteTrack for high-speed, temporal tracking of moving crowds.
 * **Static Mode:** Uses Slicing Aided Hyper Inference (**SAHI**) to chop massive, ultra-high-resolution stadium images into smaller grids, finding micro-targets (distant faces) that standard convolutional networks miss.
 
@@ -34,12 +34,12 @@ Follow these instructions to deploy Omni-Track on your local machine.
 ### Prerequisites
 * **Python 3.9+** installed on your system.
 * **Git** installed on your system.
-* (Optional) An **NVIDIA GPU** with CUDA for real-time live feed processing.
+* (Optional) An **NVIDIA GPU** with CUDA or an **Apple Silicon Mac** (`mps`) for real-time live feed processing.
 
 ### 1. Clone the Repository
 Open your terminal and download the code:
 ```bash
-git clone https://github.com/saihardhikreddy/omni-track.git
+git clone https://github.com/gaganrasineni08/omni-track.git
 cd omni-track
 ```
 
@@ -61,7 +61,7 @@ pip install -r requirements.txt
 ```
 *Note: Ultralytics automatically downloads standard YOLOv8 weights (`yolov8n.pt` / `yolov8l.pt`) on first run.*
 
-*`app.py` also needs your SAHI detection weights saved as `best.pt` in the project folder (the file is gitignored, so it is not in the repo). It uses an NVIDIA GPU when CUDA is available and falls back to the CPU otherwise.*
+*Optional: if you have custom SAHI detection weights saved as `best.pt` in the project folder (gitignored), `app.py` loads them; otherwise it automatically falls back to `yolov8l.pt` filtered to people. It uses CUDA or Apple Silicon `mps` when available and falls back to the CPU otherwise.*
 
 ---
 
@@ -84,7 +84,7 @@ python stadium_elite.py --image stadium_crowd.jpg --model yolov8l.pt --device cp
 | --- | --- | --- |
 | `--image`, `-i` | `stadium_crowd.jpg` | Crowd photo to scan |
 | `--model`, `-m` | `yolov8l.pt` | YOLOv8 weights, a path or a name such as `yolov8n.pt` |
-| `--device`, `-d` | `cpu` | `cpu`, or a GPU such as `cuda:0` |
+| `--device`, `-d` | `cpu` | `cpu`, `mps` (Apple Silicon), or `cuda:0` |
 | `--conf` | `0.15` | Detection confidence threshold, 0 to 1. Lower finds more distant people and more false hits |
 | `--slice-size` | `400` | SAHI tile size in pixels (at least 32). Smaller tiles help with tiny, far-away people but take longer |
 | `--out-dir` | `.` | Folder for the marked-up result, `elite_prediction_final.png` (created if missing) |
